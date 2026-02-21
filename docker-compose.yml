@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-bullseye
+    container_name: tech_board_db
+    restart: always
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: tech_board_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    ports:
+      - "8080:80"
+
+  crawler:
+    build: ./crawler
+    container_name: tech_board_crawler
+    restart: always
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: 1
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    container_name: tech_board_frontend
+    restart: always
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    depends_on:
+      - db
+
+volumes:
+  db_data:

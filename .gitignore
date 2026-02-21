@@ -1,0 +1,40 @@
+# 環境変数（絶対にGitに含めない！）
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+.env_venv/
+env.bak/
+venv.bak/
+
+# Docker
+.docker/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
