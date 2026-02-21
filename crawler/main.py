@@ -6,16 +6,16 @@ from datetime import datetime
 import schedule
 
 # 1. 環境変数の読み込み
-DB_HOST = os.environ['DB_HOST']
-DB_NAME = os.environ['DB_NAME']
-DB_USER = os.environ['DB_USER']
-DB_PASS = os.environ['DB_PASS']
+DB_HOST = os.environ.get('DB_HOST', 'db')
+DB_NAME = os.environ.get('DB_NAME', 'techboard')
+DB_USER = os.environ.get('DB_USER', 'user')
+DB_PASS = os.environ.get('DB_PASS', 'password')
 
 USER_AGENT = os.environ.get('APP_USER_AGENT', 'Sadamatsu-Crawler/1.0')
-
-# URLを定義
 RSS_URLS = [url.strip() for url in os.environ.get('RSS_URLS', 'https://zenn.dev/feed').split(',')]
 FETCH_INTERVAL = int(os.environ.get('FETCH_INTERVAL_HOURS', 8))
+
+feed_caches = {}
 
 def get_connection():
     return psycopg2.connect(
@@ -59,12 +59,30 @@ def fetch_articles():
                 
                 # 複数のRSS URLをループで処理
                 for rss_url in RSS_URLS:
-                    # URLから簡易的にソースの出所を判定(ここは参照するサイトに合わせて修正)
                     source_name = "Zenn" if "zenn.dev" in rss_url else "Other"
                     
-                    feed = feedparser.parse(rss_url, agent=USER_AGENT)
-                    inserted_count = 0
+                    # キャッシュ情報の取得
+                    cache = feed_caches.get(rss_url, {'etag': None, 'modified': None})
                     
+                    feed = feedparser.parse(
+                        rss_url, 
+                        agent=USER_AGENT, 
+                        etag=cache['etag'], 
+                        modified=cache['modified']
+                    )
+                    
+                    # ステータスコードが304 (Not Modified) なら、更新がないのでDB処理をスキップ
+                    if getattr(feed, 'status', 200) == 304:
+                        print(f"Skipped {rss_url}: No new updates (304 Not Modified).")
+                        continue
+                    
+                    # 次回アクセス用にキャッシュを更新
+                    feed_caches[rss_url] = {
+                        'etag': getattr(feed, 'etag', cache['etag']),
+                        'modified': getattr(feed, 'modified', cache['modified'])
+                    }
+
+                    inserted_count = 0
                     for entry in feed.entries:
                         title = entry.title
                         link = entry.link
